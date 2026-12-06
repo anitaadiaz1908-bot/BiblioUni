@@ -3,6 +3,7 @@ package com.bibliouni.servicio;
 import com.bibliouni.modelo.EstadoMaterial;
 import com.bibliouni.modelo.Material;
 import com.bibliouni.repositorio.MaterialRepository;
+import com.bibliouni.repositorio.PrestamoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +16,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 /**
@@ -26,6 +28,8 @@ class MaterialServiceTest {
 
     @Mock
     private MaterialRepository materialRepository;
+    @Mock
+    private PrestamoRepository prestamoRepository;
 
     @InjectMocks
     private MaterialService materialService;
@@ -114,6 +118,84 @@ class MaterialServiceTest {
 
         // Act + Assert
         assertThrows(ReglaNegocioException.class, () -> materialService.eliminar(5L));
+        verify(materialRepository, never()).delete(any(Material.class));
+    }
+
+    // ---------- Casos nuevos de la Unidad 3 ----------
+
+    @Test
+    void listarDisponiblesCuandoHayMaterialesEntoncesRetornaSoloLosDisponibles() {
+        // Arrange
+        when(materialRepository.findByEstado(EstadoMaterial.DISPONIBLE)).thenReturn(List.of(libro));
+
+        // Act
+        List<Material> disponibles = materialService.listarDisponibles();
+
+        // Assert
+        assertEquals(1, disponibles.size());
+        verify(materialRepository).findByEstado(EstadoMaterial.DISPONIBLE);
+    }
+
+    // DEF-02: el id que llega en la petición no se debe usar
+    @Test
+    void registrarCuandoLlegaConIdEntoncesSeIgnoraYSeCreaUnoNuevo() {
+        // Arrange
+        libro.setId(7L);
+        when(materialRepository.save(any(Material.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        materialService.registrar(libro);
+
+        // Assert
+        verify(materialRepository).save(argThat(m -> m.getId() == null));
+    }
+
+    @Test
+    void actualizarCuandoExisteEntoncesCambiaLosDatosPeroNoElEstado() {
+        // Arrange
+        libro.setId(5L);
+        libro.setEstado(EstadoMaterial.PRESTADO);
+        Material datosNuevos = new Material("Cien años de soledad (edición conmemorativa)", "Gabriel García Márquez", "LIBRO");
+        when(materialRepository.findById(5L)).thenReturn(Optional.of(libro));
+        when(materialRepository.save(any(Material.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        Material actualizado = materialService.actualizar(5L, datosNuevos);
+
+        // Assert
+        assertEquals("Cien años de soledad (edición conmemorativa)", actualizado.getTitulo());
+        assertEquals(EstadoMaterial.PRESTADO, actualizado.getEstado());
+        assertEquals(5L, actualizado.getId());
+    }
+
+    @Test
+    void eliminarCuandoEstaDisponibleYSinPrestamosEntoncesSeBorra() {
+        // Arrange
+        libro.setId(5L);
+        when(materialRepository.findById(5L)).thenReturn(Optional.of(libro));
+        when(prestamoRepository.existsByMaterialId(5L)).thenReturn(false);
+
+        // Act
+        materialService.eliminar(5L);
+
+        // Assert
+        verify(materialRepository).delete(libro);
+    }
+
+    // DEF-01: antes se intentaba borrar y la base de datos lanzaba un error 500
+    @Test
+    void eliminarCuandoTieneHistorialDePrestamosEntoncesLanzaReglaNegocio() {
+        // Arrange
+        libro.setId(5L);
+        when(materialRepository.findById(5L)).thenReturn(Optional.of(libro));
+        when(prestamoRepository.existsByMaterialId(5L)).thenReturn(true);
+
+        // Act
+        ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+                () -> materialService.eliminar(5L));
+
+        // Assert
+        assertEquals("No se puede eliminar un material que tiene préstamos registrados", error.getMessage());
         verify(materialRepository, never()).delete(any(Material.class));
     }
 }

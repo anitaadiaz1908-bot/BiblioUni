@@ -11,8 +11,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 /**
@@ -73,5 +76,35 @@ class UsuarioServiceTest {
         // Assert
         assertEquals("Ya existe un usuario con ese correo", error.getMessage());
         verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    // ---------- Casos nuevos de la Unidad 3 ----------
+
+    // DEF-02: no se puede sobrescribir otro usuario mandando su id
+    @Test
+    void registrarCuandoLlegaConIdEntoncesSeIgnoraElId() {
+        // Arrange
+        Usuario usuario = new Usuario("Pedro Ruiz", "pedro@uniempresarial.edu.co", "DOCENTE");
+        usuario.setId(1L);
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        usuarioService.registrar(usuario);
+
+        // Assert
+        verify(usuarioRepository).save(argThat(u -> u.getId() == null));
+    }
+
+    @Test
+    void buscarPorIdCuandoNoExisteEntoncesLanzaRecursoNoEncontrado() {
+        // Arrange
+        when(usuarioRepository.findById(50L)).thenReturn(Optional.empty());
+
+        // Act
+        RecursoNoEncontradoException error = assertThrows(RecursoNoEncontradoException.class,
+                () -> usuarioService.buscarPorId(50L));
+
+        // Assert
+        assertEquals("No existe el usuario con id 50", error.getMessage());
     }
 }

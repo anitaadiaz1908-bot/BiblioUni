@@ -3,6 +3,7 @@ package com.bibliouni.servicio;
 import com.bibliouni.modelo.EstadoMaterial;
 import com.bibliouni.modelo.Material;
 import com.bibliouni.modelo.Prestamo;
+import com.bibliouni.modelo.Reserva;
 import com.bibliouni.modelo.Usuario;
 import com.bibliouni.repositorio.MaterialRepository;
 import com.bibliouni.repositorio.PrestamoRepository;
@@ -18,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -207,5 +209,49 @@ class PrestamoServiceTest {
         assertEquals(LocalDate.now(), devuelto.getFechaDevolucion());
         assertEquals(3000, devuelto.getMulta());
         verify(reservaService).asignarAlSiguiente(libro);
+    }
+
+    // ---------- Lista de espera al prestar (Unidad 3) ----------
+
+    @Test
+    void prestarCuandoMaterialEstaApartadoParaElMismoUsuarioEntoncesPrestaYCumpleLaReserva() {
+        // Arrange
+        libro.setEstado(EstadoMaterial.APARTADO);
+        Reserva reservaDeLaura = new Reserva(laura, libro, LocalDateTime.now().minusDays(3));
+        when(usuarioService.buscarPorId(1L)).thenReturn(laura);
+        when(materialService.buscarPorId(5L)).thenReturn(libro);
+        when(prestamoRepository.countByUsuarioIdAndActivoTrue(1L)).thenReturn(0L);
+        when(reservaService.buscarApartadoDe(5L)).thenReturn(Optional.of(reservaDeLaura));
+        when(prestamoRepository.save(any(Prestamo.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Act
+        Prestamo prestamo = prestamoService.prestar(1L, 5L);
+
+        // Assert
+        assertTrue(prestamo.isActivo());
+        assertEquals(EstadoMaterial.PRESTADO, libro.getEstado());
+        verify(reservaService).marcarCumplida(reservaDeLaura);
+    }
+
+    @Test
+    void prestarCuandoMaterialEstaApartadoParaOtroUsuarioEntoncesLanzaReglaNegocio() {
+        // Arrange
+        Usuario pedro = new Usuario("Pedro Ruiz", "pedro@uniempresarial.edu.co", "ESTUDIANTE");
+        pedro.setId(2L);
+        libro.setEstado(EstadoMaterial.APARTADO);
+        Reserva reservaDePedro = new Reserva(pedro, libro, LocalDateTime.now().minusDays(3));
+        when(usuarioService.buscarPorId(1L)).thenReturn(laura);
+        when(materialService.buscarPorId(5L)).thenReturn(libro);
+        when(prestamoRepository.countByUsuarioIdAndActivoTrue(1L)).thenReturn(0L);
+        when(reservaService.buscarApartadoDe(5L)).thenReturn(Optional.of(reservaDePedro));
+
+        // Act
+        ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+                () -> prestamoService.prestar(1L, 5L));
+
+        // Assert
+        assertEquals("El material está apartado para otro usuario de la lista de espera", error.getMessage());
+        verify(reservaService, never()).marcarCumplida(any(Reserva.class));
+        verify(prestamoRepository, never()).save(any(Prestamo.class));
     }
 }
