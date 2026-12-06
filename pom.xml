@@ -40,6 +40,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Swagger UI: documentación de la API en /swagger-ui.html -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.6.0</version>
+        </dependency>
+
         <!-- Dependencia para las pruebas (JUnit 5, Mockito, MockMvc) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -54,13 +61,15 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!-- JaCoCo: genera el reporte de cobertura al correr mvn test -->
+            <!-- JaCoCo: mide la cobertura. El reporte sale al correr los tests
+                 y en mvn verify se revisa que servicios tenga mínimo 60 % -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
                 <executions>
                     <execution>
+                        <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
@@ -71,6 +80,37 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>PACKAGE</element>
+                                    <includes>
+                                        <include>com.bibliouni.servicio</include>
+                                    </includes>
+                                    <limits>
+                                        <!-- si baja de 60 % de líneas el build falla -->
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.60</minimum>
+                                        </limit>
+                                        <!-- también se controla la cobertura de ramas (if / else) -->
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.50</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
