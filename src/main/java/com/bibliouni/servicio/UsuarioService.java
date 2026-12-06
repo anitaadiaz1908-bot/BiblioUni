@@ -29,6 +29,7 @@ public class UsuarioService {
     }
 
     public Usuario registrar(Usuario usuario) {
+        usuario.setId(null); // DEF-02: igual que en materiales, no se puede sobrescribir otro usuario
         validarCorreo(usuario.getCorreo());
         return usuarioRepository.save(usuario);
     }
