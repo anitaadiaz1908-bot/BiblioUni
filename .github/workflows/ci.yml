@@ -1,4 +1,4 @@
-name: CI - mvn test
+name: CI - pruebas y cobertura
 
 on:
   push:
@@ -19,14 +19,32 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Ejecutar pruebas
-        run: mvn -B test
+      # verify corre las pruebas, genera el reporte de JaCoCo y revisa el mínimo de cobertura
+      - name: Ejecutar pruebas y cobertura (mvn clean verify)
+        run: mvn -B clean verify
 
-      - name: Guardar reportes de pruebas y cobertura
+      - name: Resumen de cobertura por paquete
+        if: success()
+        run: |
+          echo "## Cobertura de líneas por paquete (JaCoCo)" >> $GITHUB_STEP_SUMMARY
+          echo "| Paquete | Líneas | Ramas |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|" >> $GITHUB_STEP_SUMMARY
+          awk -F, 'NR>1 {lm[$2]+=$8; lc[$2]+=$9; bm[$2]+=$6; bc[$2]+=$7}
+            END {for (p in lm) {
+              ramas = (bm[p]+bc[p] > 0) ? sprintf("%.1f %%", 100*bc[p]/(bm[p]+bc[p])) : "sin ramas";
+              printf "| %s | %.1f %% | %s |\n", p, 100*lc[p]/(lm[p]+lc[p]), ramas }}' \
+            target/site/jacoco/jacoco.csv >> $GITHUB_STEP_SUMMARY
+
+      - name: Subir reporte de JaCoCo
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reportes-pruebas
-          path: |
-            target/surefire-reports/
-            target/site/jacoco/
+          name: reporte-jacoco
+          path: target/site/jacoco/
+
+      - name: Subir resultados de las pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-pruebas
+          path: target/surefire-reports/
