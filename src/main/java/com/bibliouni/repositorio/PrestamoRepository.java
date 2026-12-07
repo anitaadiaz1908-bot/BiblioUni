@@ -10,4 +10,6 @@ public interface PrestamoRepository extends JpaRepository<Prestamo, Long> {
     long countByUsuarioIdAndActivoTrue(Long usuarioId);
 
     List<Prestamo> findByUsuarioIdAndActivoTrue(Long usuarioId);
+
+    boolean existsByMaterialId(Long materialId);
 }
