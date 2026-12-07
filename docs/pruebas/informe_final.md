@@ -91,11 +91,13 @@ Si alguno de los dos baja, `mvn verify` falla y el check de GitHub Actions queda
 
 | Paquete | Cobertura de líneas | Cobertura de ramas |
 |---------|:-------------------:|:------------------:|
-| `com.bibliouni.servicio` | __ % | __ % |
-| `com.bibliouni.controlador` | __ % | __ % |
-| `com.bibliouni.modelo` | __ % | — |
-| `com.bibliouni` | __ % | — |
-| **Total** | **__ %** | **__ %** |
+| `com.bibliouni.servicio` | **99,2 %** | **94,7 %** |
+| `com.bibliouni.controlador` | 89,7 % | 75,0 % |
+| `com.bibliouni.modelo` | 87,5 % | sin ramas |
+| `com.bibliouni` | 33,3 % | sin ramas |
+| **Total del proyecto** | **92,9 %** (235 de 253 líneas) | **92,9 %** (39 de 42 ramas) |
+
+Los datos salen del resumen que genera GitHub Actions y del reporte HTML de JaCoCo. La capa de servicios pasa con bastante margen el mínimo del 60 % de líneas (y también el 80 % que se había puesto en el plan de pruebas de la U2). El paquete `com.bibliouni` sale tan bajo porque solo tiene la clase `BiblioUniApplication`, y su método `main` no se ejecuta durante las pruebas (Spring Boot Test arranca la aplicación por otro camino).
 
 ![Reporte de JaCoCo por paquete](capturas/jacoco.png)
 
@@ -172,6 +174,10 @@ El README tiene el badge del estado del workflow.
 
 ![Workflow exitoso en GitHub Actions](capturas/ci_verde.png)
 
+Resumen de cobertura que deja el workflow en cada ejecución:
+
+![Resumen de cobertura en GitHub Actions](capturas/ci_cobertura.png)
+
 ---
 
 ## 7. Lecciones aprendidas
@@ -195,7 +201,7 @@ El README tiene el badge del estado del workflow.
 
 ## 8. Análisis crítico y conclusiones
 
-Comparando con los objetivos del plan de pruebas (U2), los criterios de salida se cumplen: 100 % de las pruebas automatizables ejecutadas y en verde, cobertura de servicios por encima del 60 %, 0 defectos críticos o altos abiertos y como máximo un defecto medio abierto (DEF-04).
+Comparando con los objetivos del plan de pruebas (U2), los criterios de salida se cumplen: 100 % de las pruebas automatizables ejecutadas y en verde, cobertura de servicios de 99,2 % en líneas y 94,7 % en ramas (el plan pedía mínimo 80 %), 0 defectos críticos o altos abiertos y como máximo un defecto medio abierto (DEF-04).
 
 Un punto a tener en cuenta es que una cobertura alta no significa que no haya defectos: DEF-04 está en código que sí tiene cobertura (`anotarseEnLista` se ejecuta en varias pruebas), pero ninguna prueba preguntaba por ese caso. La cobertura dice qué código se ejecutó, no si se probaron las reglas correctas. Por eso fue importante combinar pruebas automatizadas con pruebas exploratorias en Postman.
 
