@@ -1,0 +1,1854 @@
+{
+  "info": {
+    "_postman_id": "7ad2ad3c-c86d-4457-bf6c-1e13fbaffc7b",
+    "name": "BiblioUni",
+    "description": "Colección de la API de BiblioUni (Unidad 3 - Pruebas de software).\n\nSe ejecuta en orden con el Runner: primero se crean materiales y usuarios, luego se presta, se usa la lista de espera, se devuelve y al final se eliminan materiales. Los ids que devuelve la API se guardan en variables de colección y se reutilizan en los siguientes requests.\n\nAntes de correrla: levantar la aplicación con `mvn spring-boot:run` (http://localhost:8080). Los mismos endpoints están documentados en Swagger UI: http://localhost:8080/swagger-ui.html",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Materiales",
+      "description": "CRUD de materiales: GET, POST, PUT (DELETE va al final porque depende de los préstamos)",
+      "item": [
+        {
+          "name": "01 Crear material",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del material\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m).to.have.property(\"id\");",
+                  "    pm.expect(m).to.have.property(\"titulo\");",
+                  "    pm.expect(m).to.have.property(\"autor\");",
+                  "    pm.expect(m).to.have.property(\"tipo\");",
+                  "    pm.expect(m).to.have.property(\"estado\");",
+                  "    pm.expect(m.id).to.be.a(\"number\");",
+                  "    pm.expect(m.titulo).to.be.a(\"string\");",
+                  "    pm.expect([\"DISPONIBLE\", \"PRESTADO\", \"APARTADO\"]).to.include(m.estado);",
+                  "});",
+                  "",
+                  "pm.test(\"El material nuevo queda DISPONIBLE\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"DISPONIBLE\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"materialId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Pruebas de Software: teoría y práctica\",\n  \"autor\": \"Ron Patton\",\n  \"tipo\": \"LIBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "02 Crear segundo material",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del material\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m).to.have.property(\"id\");",
+                  "    pm.expect(m).to.have.property(\"titulo\");",
+                  "    pm.expect(m).to.have.property(\"autor\");",
+                  "    pm.expect(m).to.have.property(\"tipo\");",
+                  "    pm.expect(m).to.have.property(\"estado\");",
+                  "    pm.expect(m.id).to.be.a(\"number\");",
+                  "    pm.expect(m.titulo).to.be.a(\"string\");",
+                  "    pm.expect([\"DISPONIBLE\", \"PRESTADO\", \"APARTADO\"]).to.include(m.estado);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"material2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Revista Ingeniería Hoy\",\n  \"autor\": \"Varios autores\",\n  \"tipo\": \"REVISTA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "03 Crear material sin título (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"El título es obligatorio\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"\",\n  \"autor\": \"Ron Patton\",\n  \"tipo\": \"LIBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "04 Crear material con JSON mal formado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"JSON\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"titulo\": \"Libro sin cerrar\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 Listar materiales",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta es una lista con materiales\", function () {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(lista[0]).to.have.all.keys(\"id\", \"titulo\", \"autor\", \"tipo\", \"estado\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ]
+            }
+          }
+        },
+        {
+          "name": "06 Buscar materiales por título",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Todos los resultados contienen la palabra buscada\", function () {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    lista.forEach(m => pm.expect(m.titulo.toLowerCase()).to.include(\"pruebas\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales?titulo=pruebas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales"
+              ],
+              "query": [
+                {
+                  "key": "titulo",
+                  "value": "pruebas"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "07 Listar materiales disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Todos están DISPONIBLES\", function () {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\");",
+                  "    lista.forEach(m => pm.expect(m.estado).to.eql(\"DISPONIBLE\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/disponibles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "disponibles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "08 Buscar material por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del material\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m).to.have.property(\"id\");",
+                  "    pm.expect(m).to.have.property(\"titulo\");",
+                  "    pm.expect(m).to.have.property(\"autor\");",
+                  "    pm.expect(m).to.have.property(\"tipo\");",
+                  "    pm.expect(m).to.have.property(\"estado\");",
+                  "    pm.expect(m.id).to.be.a(\"number\");",
+                  "    pm.expect(m.titulo).to.be.a(\"string\");",
+                  "    pm.expect([\"DISPONIBLE\", \"PRESTADO\", \"APARTADO\"]).to.include(m.estado);",
+                  "});",
+                  "",
+                  "pm.test(\"Es el material que se creó\", function () {",
+                  "    pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"materialId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{materialId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 Buscar material que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No existe el material con id 999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "10 Buscar material con id no numérico (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"abc\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "11 Actualizar material",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del material\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m).to.have.property(\"id\");",
+                  "    pm.expect(m).to.have.property(\"titulo\");",
+                  "    pm.expect(m).to.have.property(\"autor\");",
+                  "    pm.expect(m).to.have.property(\"tipo\");",
+                  "    pm.expect(m).to.have.property(\"estado\");",
+                  "    pm.expect(m.id).to.be.a(\"number\");",
+                  "    pm.expect(m.titulo).to.be.a(\"string\");",
+                  "    pm.expect([\"DISPONIBLE\", \"PRESTADO\", \"APARTADO\"]).to.include(m.estado);",
+                  "});",
+                  "",
+                  "pm.test(\"Se guardaron los datos nuevos\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m.titulo).to.eql(\"Pruebas de Software: teoría y práctica (2a edición)\");",
+                  "    pm.expect(m.estado).to.eql(\"DISPONIBLE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{materialId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Pruebas de Software: teoría y práctica (2a edición)\",\n  \"autor\": \"Ron Patton\",\n  \"tipo\": \"LIBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "12 Actualizar material que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No existe el material\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"No existe\",\n  \"autor\": \"Nadie\",\n  \"tipo\": \"LIBRO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Usuarios",
+      "description": "Registro y consulta de usuarios",
+      "item": [
+        {
+          "name": "13 Crear usuario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// correo distinto en cada ejecución para poder correr la colección varias veces",
+                  "pm.collectionVariables.set(\"correoUsuario\", \"laura.\" + Date.now() + \"@uniempresarial.edu.co\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del usuario\", function () {",
+                  "    const u = pm.response.json();",
+                  "    pm.expect(u).to.have.property(\"id\");",
+                  "    pm.expect(u).to.have.property(\"nombre\");",
+                  "    pm.expect(u).to.have.property(\"correo\");",
+                  "    pm.expect(u).to.have.property(\"rol\");",
+                  "    pm.expect(u.id).to.be.a(\"number\");",
+                  "    pm.expect(u.correo).to.include(\"@\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"usuarioId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laura Gómez\",\n  \"correo\": \"{{correoUsuario}}\",\n  \"rol\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 Crear segundo usuario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correoUsuario2\", \"pedro.\" + Date.now() + \"@uniempresarial.edu.co\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del usuario\", function () {",
+                  "    const u = pm.response.json();",
+                  "    pm.expect(u).to.have.property(\"id\");",
+                  "    pm.expect(u).to.have.property(\"nombre\");",
+                  "    pm.expect(u).to.have.property(\"correo\");",
+                  "    pm.expect(u).to.have.property(\"rol\");",
+                  "    pm.expect(u.id).to.be.a(\"number\");",
+                  "    pm.expect(u.correo).to.include(\"@\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"usuario2Id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pedro Ruiz\",\n  \"correo\": \"{{correoUsuario2}}\",\n  \"rol\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "15 Crear usuario con correo inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"El correo no es válido\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Correo Malo\",\n  \"correo\": \"correo.sin.arroba.com\",\n  \"rol\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "16 Crear usuario con correo repetido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"Ya existe un usuario con ese correo\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Laura Repetida\",\n  \"correo\": \"{{correoUsuario}}\",\n  \"rol\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "17 Listar usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta es una lista de usuarios\", function () {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(lista[0]).to.have.property(\"correo\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "18 Buscar usuario por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del usuario\", function () {",
+                  "    const u = pm.response.json();",
+                  "    pm.expect(u).to.have.property(\"id\");",
+                  "    pm.expect(u).to.have.property(\"nombre\");",
+                  "    pm.expect(u).to.have.property(\"correo\");",
+                  "    pm.expect(u).to.have.property(\"rol\");",
+                  "    pm.expect(u.id).to.be.a(\"number\");",
+                  "    pm.expect(u.correo).to.include(\"@\");",
+                  "});",
+                  "",
+                  "pm.test(\"Es el usuario que se creó\", function () {",
+                  "    pm.expect(pm.response.json().correo).to.eql(pm.collectionVariables.get(\"correoUsuario\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "19 Buscar usuario que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No existe el usuario con id 999999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Préstamos",
+      "description": "Prestar y consultar préstamos activos",
+      "item": [
+        {
+          "name": "20 Prestar material",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del préstamo (con usuario y material anidados)\", function () {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p).to.have.property(\"id\");",
+                  "    pm.expect(p).to.have.property(\"fechaPrestamo\");",
+                  "    pm.expect(p).to.have.property(\"fechaLimite\");",
+                  "    pm.expect(p).to.have.property(\"activo\");",
+                  "    pm.expect(p).to.have.property(\"multa\");",
+                  "    pm.expect(p.activo).to.be.a(\"boolean\");",
+                  "    pm.expect(p.multa).to.be.a(\"number\");",
+                  "    pm.expect(p.usuario).to.have.property(\"id\");",
+                  "    pm.expect(p.material).to.have.property(\"id\");",
+                  "});",
+                  "",
+                  "pm.test(\"El préstamo queda activo, sin multa y el material PRESTADO\", function () {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.activo).to.be.true;",
+                  "    pm.expect(p.multa).to.eql(0);",
+                  "    pm.expect(p.material.estado).to.eql(\"PRESTADO\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"prestamoId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?usuarioId={{usuarioId}}&materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuarioId}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "21 Prestar material que ya está prestado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"El material no está disponible\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?usuarioId={{usuario2Id}}&materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuario2Id}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "22 Prestar sin materialId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"Falta el parámetro materialId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?usuarioId={{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuarioId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "23 Préstamos activos del usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"El usuario tiene 1 préstamo activo\", function () {",
+                  "    const lista = pm.response.json();",
+                  "    pm.expect(lista).to.be.an(\"array\").with.lengthOf(1);",
+                  "    pm.expect(lista[0].activo).to.be.true;",
+                  "    pm.expect(String(lista[0].material.id)).to.eql(String(pm.collectionVariables.get(\"materialId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos/usuario/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos",
+                "usuario",
+                "{{usuarioId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "24 Préstamos de un usuario que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No existe el usuario\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos/usuario/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos",
+                "usuario",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Lista de espera",
+      "description": "Gancho innovador: reservas",
+      "item": [
+        {
+          "name": "25 Anotarse en la lista de espera",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura de la reserva\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r).to.have.property(\"id\");",
+                  "    pm.expect(r).to.have.property(\"fechaReserva\");",
+                  "    pm.expect(r).to.have.property(\"estado\");",
+                  "    pm.expect(r.usuario).to.have.property(\"id\");",
+                  "    pm.expect(r.material).to.have.property(\"id\");",
+                  "});",
+                  "",
+                  "pm.test(\"La reserva queda EN_ESPERA\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"EN_ESPERA\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas?usuarioId={{usuario2Id}}&materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuario2Id}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "26 Consultar posición en la fila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Es el primero de la fila\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r).to.have.property(\"posicion\");",
+                  "    pm.expect(r.posicion).to.be.a(\"number\").and.to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/posicion?usuarioId={{usuario2Id}}&materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "posicion"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuario2Id}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "27 Anotarse en un material disponible (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"puede pedirlo prestado directamente\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas?usuarioId={{usuario2Id}}&materialId={{material2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuario2Id}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{material2Id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "28 Consultar posición sin usuarioId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"Falta el parámetro usuarioId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/posicion?materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "posicion"
+              ],
+              "query": [
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Devolución y eliminación",
+      "description": "Devolver, revisar que el material quede apartado y eliminar",
+      "item": [
+        {
+          "name": "29 Devolver préstamo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del préstamo (con usuario y material anidados)\", function () {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p).to.have.property(\"id\");",
+                  "    pm.expect(p).to.have.property(\"fechaPrestamo\");",
+                  "    pm.expect(p).to.have.property(\"fechaLimite\");",
+                  "    pm.expect(p).to.have.property(\"activo\");",
+                  "    pm.expect(p).to.have.property(\"multa\");",
+                  "    pm.expect(p.activo).to.be.a(\"boolean\");",
+                  "    pm.expect(p.multa).to.be.a(\"number\");",
+                  "    pm.expect(p.usuario).to.have.property(\"id\");",
+                  "    pm.expect(p.material).to.have.property(\"id\");",
+                  "});",
+                  "",
+                  "pm.test(\"Queda devuelto y sin multa (se devolvió a tiempo)\", function () {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.activo).to.be.false;",
+                  "    pm.expect(p.fechaDevolucion).to.be.a(\"string\");",
+                  "    pm.expect(p.multa).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos/{{prestamoId}}/devolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos",
+                "{{prestamoId}}",
+                "devolucion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "30 Devolver el mismo préstamo otra vez (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"Este préstamo ya fue devuelto\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos/{{prestamoId}}/devolucion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos",
+                "{{prestamoId}}",
+                "devolucion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "31 El material queda APARTADO para el primero de la fila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"Estructura del material\", function () {",
+                  "    const m = pm.response.json();",
+                  "    pm.expect(m).to.have.property(\"id\");",
+                  "    pm.expect(m).to.have.property(\"titulo\");",
+                  "    pm.expect(m).to.have.property(\"autor\");",
+                  "    pm.expect(m).to.have.property(\"tipo\");",
+                  "    pm.expect(m).to.have.property(\"estado\");",
+                  "    pm.expect(m.id).to.be.a(\"number\");",
+                  "    pm.expect(m.titulo).to.be.a(\"string\");",
+                  "    pm.expect([\"DISPONIBLE\", \"PRESTADO\", \"APARTADO\"]).to.include(m.estado);",
+                  "});",
+                  "",
+                  "pm.test(\"Estado APARTADO\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"APARTADO\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{materialId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "32 Prestar material apartado a otro usuario (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"apartado para otro usuario\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prestamos?usuarioId={{usuarioId}}&materialId={{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "prestamos"
+              ],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{usuarioId}}"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "33 Eliminar material apartado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No se puede eliminar\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{materialId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "34 Eliminar material disponible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta no tiene cuerpo\", function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{material2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{material2Id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "35 Eliminar material que ya no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type es application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta trae el campo error\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"error\");",
+                  "    pm.expect(json.error).to.be.a(\"string\");",
+                  "    pm.expect(json.error).to.include(\"No existe el material\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/materiales/{{material2Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "materiales",
+                "{{material2Id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "materialId",
+      "value": ""
+    },
+    {
+      "key": "material2Id",
+      "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
+    },
+    {
+      "key": "usuario2Id",
+      "value": ""
+    },
+    {
+      "key": "correoUsuario",
+      "value": ""
+    },
+    {
+      "key": "correoUsuario2",
+      "value": ""
+    },
+    {
+      "key": "prestamoId",
+      "value": ""
+    }
+  ]
+}
