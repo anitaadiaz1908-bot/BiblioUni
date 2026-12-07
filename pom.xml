@@ -60,6 +60,10 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- permite correr la app con versiones de Java más nuevas que la 17 -->
+                    <jvmArguments>-Dnet.bytebuddy.experimental=true</jvmArguments>
+                </configuration>
             </plugin>
             <!-- JaCoCo: mide la cobertura. El reporte sale al correr los tests
                  y en mvn verify se revisa que servicios tenga mínimo 60 % -->
